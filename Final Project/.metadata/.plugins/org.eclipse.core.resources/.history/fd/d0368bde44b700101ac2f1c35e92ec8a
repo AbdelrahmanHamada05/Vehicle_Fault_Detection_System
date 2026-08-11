@@ -1,0 +1,43 @@
+/******************************************************************************
+ *
+ * Module: KEYPAD
+ *
+ * File Name: keypad.h
+ *
+ * Description: Header file for the Keypad driver
+ *
+ *******************************************************************************/
+
+#ifndef KEYPAD_H_
+#define KEYPAD_H_
+
+#include "std_types.h"
+
+/*******************************************************************************
+ *                                Definitions                                  *
+ *******************************************************************************/
+
+#define STANDARD_KEYPAD                /* use simple numbering 1 → 16 */
+
+#define KEYPAD_NUM_COLS                 4
+#define KEYPAD_NUM_ROWS                 4
+
+/* When a key is pressed, the connection drives the column LOW */
+#define KEYPAD_BUTTON_PRESSED           LOGIC_LOW
+#define KEYPAD_BUTTON_RELEASED          LOGIC_HIGH
+
+/* Define your port and pin base IDs here */
+#define KEYPAD_ROW_PORT_ID              PORTB_ID
+#define KEYPAD_FIRST_ROW_PIN_ID         PIN4_ID
+
+#define KEYPAD_COL_PORT_ID              PORTD_ID
+#define KEYPAD_FIRST_COL_PIN_ID         PIN4_ID
+
+/*******************************************************************************
+ *                               Functions Prototypes                          *
+ *******************************************************************************/
+
+/* Returns the pressed key number (1–16) or keeps scanning until one is pressed */
+uint8 KEYPAD_getPressedKey(void);
+
+#endif /* KEYPAD_H_ */

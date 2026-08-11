@@ -1,0 +1,64 @@
+#include "gpio.h"
+#include "Push_Button.h"
+#include <util/delay.h>
+
+#define DEBOUNCE_DELAY_MS 50
+
+void Buttons_init(void)
+{
+    /* Configure pins as input and enable internal pull-ups */
+    GPIO_setupPinDirection(BUTTON_WIN1_OPEN_PORT, BUTTON_WIN1_OPEN_PIN, PIN_INPUT);
+    GPIO_setupPinDirection(BUTTON_WIN2_OPEN_PORT, BUTTON_WIN2_OPEN_PIN, PIN_INPUT);
+    GPIO_setupPinDirection(BUTTON_WIN1_CLOSE_PORT, BUTTON_WIN1_CLOSE_PIN, PIN_INPUT);
+    GPIO_setupPinDirection(BUTTON_WIN2_CLOSE_PORT, BUTTON_WIN2_CLOSE_PIN, PIN_INPUT);
+
+    GPIO_writePin(BUTTON_WIN1_OPEN_PORT, BUTTON_WIN1_OPEN_PIN, LOGIC_HIGH);
+    GPIO_writePin(BUTTON_WIN2_OPEN_PORT, BUTTON_WIN2_OPEN_PIN, LOGIC_HIGH);
+    GPIO_writePin(BUTTON_WIN1_CLOSE_PORT, BUTTON_WIN1_CLOSE_PIN, LOGIC_HIGH);
+    GPIO_writePin(BUTTON_WIN2_CLOSE_PORT, BUTTON_WIN2_CLOSE_PIN, LOGIC_HIGH);
+}
+
+uint8 checkButtonsStatue(Window_ID id)
+{
+    uint8 port, pin;
+
+    /* Map the window ID to its corresponding port/pin */
+    switch(id)
+    {
+        case WIN1_OPEN:
+            port = BUTTON_WIN1_OPEN_PORT;
+            pin = BUTTON_WIN1_OPEN_PIN;
+            break;
+
+        case WIN1_CLOSE:
+            port = BUTTON_WIN1_CLOSE_PORT;
+            pin = BUTTON_WIN1_CLOSE_PIN;
+            break;
+
+        case WIN2_OPEN:
+            port = BUTTON_WIN2_OPEN_PORT;
+            pin = BUTTON_WIN2_OPEN_PIN;
+            break;
+
+        case WIN2_CLOSE:
+            port = BUTTON_WIN2_CLOSE_PORT;
+            pin = BUTTON_WIN2_CLOSE_PIN;
+            break;
+
+        default:
+            return BUTTON_RELEASED;
+    }
+
+    /* Read the button state (active LOW with pull-up enabled) */
+    if (GPIO_readPin(port, pin) == LOGIC_LOW)
+    {
+        /* Simple debounce */
+        _delay_ms(DEBOUNCE_DELAY_MS);
+
+        /* Check again to confirm it’s still pressed */
+        if (GPIO_readPin(port, pin) == LOGIC_LOW)
+            return BUTTON_PRESSED;
+    }
+
+    return BUTTON_RELEASED;
+}

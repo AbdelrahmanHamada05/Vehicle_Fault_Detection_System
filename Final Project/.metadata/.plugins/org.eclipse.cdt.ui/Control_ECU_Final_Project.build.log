@@ -1,0 +1,20 @@
+00:46:10 **** Incremental Build of configuration Debug for project Control_ECU_Final_Project ****
+make all 
+Invoking: Print Size
+avr-size --format=avr --mcu=atmega32 Control_ECU_Final_Project.elf
+AVR Memory Usage
+----------------
+Device: atmega32
+
+Program:   12486 bytes (38.1% Full)
+(.text + .data + .bootloader)
+
+Data:        295 bytes (14.4% Full)
+(.data + .bss + .noinit)
+
+
+Finished building: sizedummy
+ 
+
+00:46:10 Build Finished. 0 errors, 0 warnings. (took 476ms)
+

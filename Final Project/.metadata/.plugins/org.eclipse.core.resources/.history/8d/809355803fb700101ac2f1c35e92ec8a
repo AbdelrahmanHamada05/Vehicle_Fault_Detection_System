@@ -1,0 +1,229 @@
+#include "lcd.h"
+#include "keypad.h"
+#include "uart.h"
+#include "Timer.h"
+#include "UART_Commands.h"
+#include <util/delay.h>
+
+volatile uint8 seconds = 0, waiting = 0;
+
+void displayRealValues(void);
+void retrieveFaults2(void);
+char* getFaultMessage(uint8 code);
+
+/* ============================================================ */
+/*                          MAIN                                */
+/* ============================================================ */
+int main(void)
+{
+    SREG |= (1 << 7);
+    LCD_init();
+
+    UART_ConfigType uartCfg = {BIT_DATA_8, NO_PARITY, ONE_BIT, 9600};
+    UART_init(&uartCfg);
+
+    uint8 key;
+
+    while(1)
+    {
+        LCD_clearScreen();
+        LCD_displayStringRowColumn(0,0,"1-Init Operation");
+        LCD_displayStringRowColumn(1,0,"2-Display Values");
+        LCD_displayStringRowColumn(2,0,"3-Retrieve Faults");
+        LCD_displayStringRowColumn(3,0,"4-Stop Monitoring");
+
+        key = KEYPAD_getPressedKey();
+        _delay_ms(250);  // short debounce
+
+        switch(key)
+        {
+            case 1:
+                UART_sendByte(COMMAND_START_OPERATION);
+                LCD_clearScreen();
+                LCD_displayStringRowColumn(0,0,"Operation Start!");
+                LCD_displayStringRowColumn(1,0,"Monitoring.....");
+                _delay_ms(1000);
+                break;
+
+            case 2:
+                UART_sendByte(COMMAND_DISPLAY_VALUES);
+                LCD_clearScreen();
+                displayRealValues();
+                break;
+
+            case 3:
+                UART_sendByte(COMMAND_RETRIEVE_FAULTS);
+                LCD_clearScreen();
+                retrieveFaults2();
+                break;
+
+            case 4:
+                UART_sendByte(COMMAND_STOP_MONITORING);
+                LCD_clearScreen();
+                LCD_displayString("Halting Op...!");
+                _delay_ms(1000);
+                break;
+
+            default:
+                break;
+        }
+    }
+}
+
+/* ============================================================ */
+/*                     DISPLAY REAL VALUES                      */
+/* ============================================================ */
+void displayRealValues(void)
+{
+    uint8 temp = 0, dist = 0, win1 = 0, win2 = 0, recievedByte;
+
+    while(1)
+    {
+        if (UART_isByteReceived())
+        {
+            recievedByte = UART_recieveByte();
+            if(recievedByte == REAL_VALUES)
+            {
+                temp = UART_recieveByte();
+                dist = UART_recieveByte();
+                win1 = UART_recieveByte();
+                win2 = UART_recieveByte();
+
+                LCD_clearScreen();
+
+                LCD_displayStringRowColumn(0,0,"Temp: ");
+                LCD_intgerToString(temp);
+                LCD_displayString("C");
+
+                LCD_displayStringRowColumn(1,0,"Dist: ");
+                LCD_intgerToString(dist);
+                LCD_displayString("cm");
+
+                LCD_displayStringRowColumn(2,0,"Win1: ");
+                LCD_displayString(win1 == WINDOW_CLOSED ? "CLOSED" : "OPEN");
+
+                LCD_displayStringRowColumn(3,0,"Win2: ");
+                LCD_displayString(win2 == WINDOW_CLOSED ? "CLOSED" : "OPEN");
+            }
+        }
+
+        /* Small non-blocking wait (10 s total) */
+        uint16 elapsed = 0;
+        while (elapsed < 10000)
+        {
+            _delay_ms(100);
+            elapsed += 100;
+
+            uint8 keyCheck = KEYPAD_getPressedKey();
+            if (keyCheck != 8) // user pressed something
+                break;
+        }
+
+        LCD_clearScreen();
+        LCD_displayStringRowColumn(0,0,"Display Again?");
+        LCD_displayStringRowColumn(1,0,"Press 2:YES");
+        LCD_displayStringRowColumn(2,0,"Other Key:RETURN");
+
+        uint8 key = 8;
+        while(key == 8)
+        {
+            key = KEYPAD_getPressedKey();
+        }
+
+        if(key == 2)
+        {
+            UART_sendByte(COMMAND_DISPLAY_VALUES);
+            continue;
+        }
+        else
+        {
+            return; // exit back to main menu
+        }
+    }
+}
+
+/* ============================================================ */
+/*                   FAULT MESSAGE HANDLER                      */
+/* ============================================================ */
+char* getFaultMessage(uint8 code)
+{
+    switch (code)
+    {
+    case DTC_P001: return "P001: TooClose";
+    case DTC_P002: return "P002: Overheat";
+    default:       return "Unknown Fault";
+    }
+}
+
+/* ============================================================ */
+/*                   RETRIEVE FAULTS FUNCTION                   */
+/* ============================================================ */
+void retrieveFaults2(void)
+{
+    uint8 recvByte, code, line = 0;
+    LCD_clearScreen();
+    LCD_displayString("Logged Faults:");
+
+    while (1)
+    {
+        if (UART_isByteReceived())
+        {
+            recvByte = UART_recieveByte();
+
+            if (recvByte == DTC_CODE)
+            {
+                code = UART_recieveByte();
+                LCD_displayStringRowColumn(line + 1, 0, getFaultMessage(code));
+
+                line++;
+                if (line >= 2)
+                {
+                    _delay_ms(1500);
+                    LCD_clearScreen();
+                    LCD_displayString("Logged Faults:");
+                    line = 0;
+                }
+            }
+            else if (recvByte == DTC_END)
+            {
+                LCD_displayStringRowColumn(line + 1, 0, "--End of List--");
+                break;
+            }
+        }
+
+        /* short polling delay (non-blocking) */
+        uint16 elapsed = 0;
+        while (elapsed < 3000)
+        {
+            _delay_ms(100);
+            elapsed += 100;
+            uint8 keyCheck = KEYPAD_getPressedKey();
+            if (keyCheck != 8)
+                break;
+        }
+
+        LCD_clearScreen();
+        LCD_displayStringRowColumn(0,0,"Display Again?");
+        LCD_displayStringRowColumn(1,0,"Press 3:YES");
+        LCD_displayStringRowColumn(2,0,"Other Key:RETURN");
+
+        uint8 key = 8;
+        while(key == 8)
+        {
+            key = KEYPAD_getPressedKey();
+        }
+
+        if(key == 3)
+        {
+            UART_sendByte(COMMAND_RETRIEVE_FAULTS);
+            LCD_clearScreen();
+            LCD_displayString("Logged Faults:");
+            line = 0;
+            continue;
+        }
+        else
+        {
+            return;
+        }
+    }
+}

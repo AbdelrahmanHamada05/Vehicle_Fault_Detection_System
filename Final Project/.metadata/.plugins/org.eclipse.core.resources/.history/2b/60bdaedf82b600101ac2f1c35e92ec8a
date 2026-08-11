@@ -1,0 +1,29 @@
+/*
+ * Push_Button.h
+ *
+ *  Created on: Oct 31, 2025
+ *      Author: Hp
+ */
+
+#ifndef PUSH_BUTTON_H_
+#define PUSH_BUTTON_H_
+
+#include "std_types.h"
+
+#define BUTTON_WIN1_OPEN_PORT   PORTB_ID
+#define BUTTON_WIN1_OPEN_PIN    PIN0_ID
+
+#define BUTTON_WIN1_CLOSE_PORT  PORTB_ID
+#define BUTTON_WIN1_CLOSE_PIN   PIN1_ID
+
+#define BUTTON_WIN2_OPEN_PORT   PORTB_ID
+#define BUTTON_WIN2_OPEN_PIN    PIN2_ID
+
+#define BUTTON_WIN2_CLOSE_PORT  PORTB_ID
+#define BUTTON_WIN2_CLOSE_PIN   PIN3_ID
+
+void Buttons_init(void);
+
+uint8 checkButtonsStatue(void);
+
+#endif /* PUSH_BUTTON_H_ */

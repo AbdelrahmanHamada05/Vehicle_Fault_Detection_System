@@ -1,0 +1,83 @@
+/******************************************************************************
+ *
+ * Module: KEYPAD
+ *
+ * File Name: keypad.c
+ *
+ * Description: Source file for the Keypad driver (4x4, internal pull-ups)
+ *
+ *******************************************************************************/
+
+#include "keypad.h"
+#include "gpio.h"
+#include <util/delay.h>
+
+/*******************************************************************************
+ *                      Functions Definitions                                  *
+ *******************************************************************************/
+
+uint8 KEYPAD_getPressedKey(void)
+{
+    uint8 col, row;
+
+    /* Ensure column pins are inputs with pull-ups enabled */
+    for (col = 0; col < KEYPAD_NUM_COLS; col++)
+    {
+        GPIO_setupPinDirection(KEYPAD_COL_PORT_ID,
+                               KEYPAD_FIRST_COL_PIN_ID + col,
+                               PIN_INPUT);
+        /* enable internal pull-up */
+        GPIO_writePin(KEYPAD_COL_PORT_ID,
+                      KEYPAD_FIRST_COL_PIN_ID + col,
+                      LOGIC_HIGH);
+    }
+
+    /* Set rows as outputs (driven HIGH initially) */
+    for (row = 0; row < KEYPAD_NUM_ROWS; row++)
+    {
+        GPIO_setupPinDirection(KEYPAD_ROW_PORT_ID,
+                               KEYPAD_FIRST_ROW_PIN_ID + row,
+                               PIN_OUTPUT);
+        GPIO_writePin(KEYPAD_ROW_PORT_ID,
+                      KEYPAD_FIRST_ROW_PIN_ID + row,
+                      LOGIC_HIGH);
+    }
+
+    while (1)
+    {
+        for (row = 0; row < KEYPAD_NUM_ROWS; row++)
+        {
+            /* Drive one row LOW */
+            GPIO_writePin(KEYPAD_ROW_PORT_ID,
+                          KEYPAD_FIRST_ROW_PIN_ID + row,
+                          LOGIC_LOW);
+
+            /* Check each column */
+            for (col = 0; col < KEYPAD_NUM_COLS; col++)
+            {
+                if (GPIO_readPin(KEYPAD_COL_PORT_ID,
+                                 KEYPAD_FIRST_COL_PIN_ID + col) == KEYPAD_BUTTON_PRESSED)
+                {
+                    _delay_ms(20); /* debounce */
+
+                    /* Wait for key release */
+                    while (GPIO_readPin(KEYPAD_COL_PORT_ID,
+                                        KEYPAD_FIRST_COL_PIN_ID + col) == KEYPAD_BUTTON_PRESSED);
+
+                    /* Restore row HIGH */
+                    GPIO_writePin(KEYPAD_ROW_PORT_ID,
+                                  KEYPAD_FIRST_ROW_PIN_ID + row,
+                                  LOGIC_HIGH);
+
+                    /* Return key number (1–16) */
+                    return (row * KEYPAD_NUM_COLS + col + 1);
+                }
+            }
+
+            /* Restore this row HIGH before moving on */
+            GPIO_writePin(KEYPAD_ROW_PORT_ID,
+                          KEYPAD_FIRST_ROW_PIN_ID + row,
+                          LOGIC_HIGH);
+        }
+    }
+}

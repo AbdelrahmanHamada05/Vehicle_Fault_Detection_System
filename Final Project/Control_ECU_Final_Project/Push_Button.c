@@ -1,0 +1,61 @@
+#include "gpio.h"
+#include "Push_Button.h"
+
+void Buttons_init(void)
+{
+	GPIO_setupPinDirection(BUTTON_WIN1_OPEN_PORT, BUTTON_WIN1_OPEN_PIN, PIN_INPUT);
+	GPIO_setupPinDirection(BUTTON_WIN2_OPEN_PORT, BUTTON_WIN2_OPEN_PIN, PIN_INPUT);
+	GPIO_setupPinDirection(BUTTON_WIN1_CLOSE_PORT, BUTTON_WIN1_CLOSE_PIN, PIN_INPUT);
+	GPIO_setupPinDirection(BUTTON_WIN2_CLOSE_PORT, BUTTON_WIN2_CLOSE_PIN, PIN_INPUT);
+
+	GPIO_writePin(BUTTON_WIN1_OPEN_PORT, BUTTON_WIN1_OPEN_PIN, LOGIC_LOW);
+	GPIO_writePin(BUTTON_WIN1_OPEN_PORT, BUTTON_WIN1_OPEN_PIN, LOGIC_LOW);
+	GPIO_writePin(BUTTON_WIN1_OPEN_PORT, BUTTON_WIN1_OPEN_PIN, LOGIC_LOW);
+	GPIO_writePin(BUTTON_WIN1_OPEN_PORT, BUTTON_WIN1_OPEN_PIN, LOGIC_LOW);
+}
+
+uint8 checkButtonsStatue(Window_ID id)
+{
+
+	switch(id)
+	{
+	case WIN1_OPEN:
+		if(GPIO_readPin(BUTTON_WIN1_OPEN_PORT, BUTTON_WIN1_OPEN_PIN) == LOGIC_HIGH)
+		{
+			return BUTTON_PRESSED;
+		}
+		else
+		{
+			return BUTTON_RELEASED;
+		}
+	case WIN2_OPEN:
+		if(GPIO_readPin(BUTTON_WIN2_OPEN_PORT, BUTTON_WIN2_OPEN_PIN) == LOGIC_HIGH)
+		{
+			return BUTTON_PRESSED;
+		}
+		else
+		{
+			return BUTTON_RELEASED;
+		}
+	case WIN1_CLOSE:
+		if(GPIO_readPin(BUTTON_WIN1_CLOSE_PORT, BUTTON_WIN1_CLOSE_PIN) == LOGIC_HIGH)
+		{
+			return BUTTON_PRESSED;
+		}
+		else
+		{
+			return BUTTON_RELEASED;
+		}
+	case WIN2_CLOSE:
+		if(GPIO_readPin(BUTTON_WIN2_CLOSE_PORT, BUTTON_WIN2_CLOSE_PIN) == LOGIC_HIGH)
+		{
+			return BUTTON_PRESSED;
+		}
+		else
+		{
+			return BUTTON_RELEASED;
+		}
+	default:
+		return BUTTON_RELEASED;
+	}
+}

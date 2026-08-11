@@ -1,0 +1,46 @@
+#include "Timer.h"
+#include <avr/interrupt.h>
+
+/* Global variables to hold the address of the call back function in the application */
+static volatile void (*g_timerCallBackPtr[3])(void) = {0, 0, 0};
+
+void Timer_init(const Timer_ConfigType * Config_Ptr)
+{
+	switch(Config_Ptr -> timer_ID)
+	{
+		case TIMER0_ID:
+			TCCR0 = 0x00;
+			if(Config_Ptr -> timer_mode == TIMER_NORMAL_MODE)
+			{
+				TCCR0 = Config_Ptr -> timer_clock;
+
+				TCCR0 |= (1 << FOC0);
+
+				TIMSK |= (1 << TOIE0);
+
+				TIMSK &= ~(1 << OCIE0);
+			}
+			else
+			{
+				TCCR0 |= (1 << FOC0) | (1 << WGM01);
+
+                TIMSK |= (1<<OCIE0);
+
+                TIMSK &= ~(1<<TOIE0);
+			}
+			TCNT0 = (uint8)
+	}
+}
+
+void Timer_deInit(Timer_ID_Type timer_type)
+{
+
+}
+
+void Timer_setCallBack(void(*a_ptr)(void), Timer_ID_Type a_timer_ID)
+{
+	if(a_timer_ID >= TIMER0_ID && a_timer_ID <= TIMER2_ID)
+	{
+		g_timerCallBackPtr[a_timer_ID] = a_ptr;
+	}
+}

@@ -1,0 +1,16 @@
+/*
+ * includes.h
+ *
+ *  Created on: Oct 31, 2025
+ *      Author: Hp
+ */
+
+#ifndef INCLUDES_H_
+#define INCLUDES_H_
+
+#include "lcd.h"
+#include "keypad.h"
+#include "uart.h"
+#include "UART_Commands.h"
+
+#endif /* INCLUDES_H_ */

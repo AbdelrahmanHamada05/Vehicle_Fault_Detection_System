@@ -1,0 +1,19 @@
+/*
+ * hal.h
+ *
+ *  Created on: Oct 31, 2025
+ *      Author: Hp
+ */
+
+#ifndef INCLUDES_H_
+#define INCLUDES_H_
+
+#include "dcmotor.h"
+#include "ultrasonic.h"
+#include "lm35_sensor.h"
+#include "adc.h"
+#include "uart.h"
+#include "external_eeprom.h"
+#include "twi.h"
+
+#endif /* INCLUDES_H_ */

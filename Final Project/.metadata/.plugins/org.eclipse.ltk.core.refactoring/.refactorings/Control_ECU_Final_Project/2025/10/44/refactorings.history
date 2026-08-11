@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<session version="1.0">
+<refactoring comment="Rename resource &apos;Control_ECU_Final_Project/hal.h&apos; to &apos;includes.h&apos;" description="Rename resource &apos;hal.h&apos;" flags="7" id="org.eclipse.ltk.core.refactoring.rename.resource" input="hal.h" name="includes.h" stamp="1761903299936" updateReferences="true"/>
+</session>

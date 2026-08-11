@@ -1,0 +1,12 @@
+#include "gpio.h"
+#include "Push_Button.h"
+
+void Buttons_init(void)
+{
+	GPIO_setupPinDirection(BUTTON_WIN1_OPEN_PORT, BUTTON_WIN1_OPEN_PIN);
+}
+
+uint8 checkButtonsStatue(void)
+{
+
+}
