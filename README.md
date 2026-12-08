@@ -65,7 +65,7 @@ The Control ECU starts a live-value response with `REAL_VALUES (0x05)`, followed
 - `VALUES_NOT_READY (0x09)`: no sensor sample has been acquired yet.
 - `VALUES_READY (0x08)`: followed by temperature (1 byte), distance (2 bytes, most-significant byte first), Window 1 state (1 byte), and Window 2 state (1 byte).
 
-The distance is transmitted as a 16-bit value so values above 255 cm are not truncated.
+The distance is transmitted as a 16-bit value so values above 255 cm are not truncated. A value of `0xFFFF` means no complete ultrasonic echo was captured; the HMI displays `N/A`, and the Control ECU leaves the P001 fault state unchanged for that sample.
 
 ### DTC response
 
