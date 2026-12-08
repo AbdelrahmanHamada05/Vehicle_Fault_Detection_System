@@ -263,23 +263,30 @@ int main(void)
                 }
             }
 
-            /* Distance fault: assert below 10 cm, re-arm above 12 cm. */
-            if ((dist < 10) && (!AccidentHappen))
+            /*
+             * Ignore an invalid/no-echo sample. It must not assert or clear
+             * the P001 state using a stale or unavailable distance.
+             */
+            if (dist != ULTRASONIC_INVALID_DISTANCE)
             {
-                AccidentHappen = 1;
-                faultLogged_P001 = 0;
-            }
-            else if ((dist > 12) && AccidentHappen)
-            {
-                AccidentHappen = 0;
-                faultLogged_P001 = 0;
-            }
-
-            if (AccidentHappen && !faultLogged_P001)
-            {
-                if (FaultLog_Append(DTC_P001))
+                /* Assert below 10 cm; re-arm only above 12 cm. */
+                if ((dist < 10) && (!AccidentHappen))
                 {
-                    faultLogged_P001 = 1;
+                    AccidentHappen = 1;
+                    faultLogged_P001 = 0;
+                }
+                else if ((dist > 12) && AccidentHappen)
+                {
+                    AccidentHappen = 0;
+                    faultLogged_P001 = 0;
+                }
+
+                if (AccidentHappen && !faultLogged_P001)
+                {
+                    if (FaultLog_Append(DTC_P001))
+                    {
+                        faultLogged_P001 = 1;
+                    }
                 }
             }
 
