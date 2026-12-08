@@ -143,9 +143,16 @@ void displayRealValues(void)
             LCD_intgerToString(temp);
             LCD_displayString("C");
 
-            LCD_displayStringRowColumn(1, 0, "Distance: ");
-            LCD_intgerToString(dist);
-            LCD_displayString("cm");
+            if (dist == DISTANCE_UNAVAILABLE)
+            {
+                LCD_displayStringRowColumn(1, 0, "Distance: N/A");
+            }
+            else
+            {
+                LCD_displayStringRowColumn(1, 0, "Distance: ");
+                LCD_intgerToString(dist);
+                LCD_displayString("cm");
+            }
 
             LCD_displayStringRowColumn(2, 0, "Win1: ");
             LCD_displayString((win1 == WINDOW_CLOSED) ? "CLOSED" : "OPEN");
