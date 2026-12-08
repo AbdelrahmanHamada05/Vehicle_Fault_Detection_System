@@ -96,7 +96,7 @@ When no valid DTC records are present, it sends `DTC_CODE, DTC_NO_FAULTS (0x55)`
 ## How to Build & Simulate
 
 1. **Toolchain:** Microchip Studio (Atmel Studio) or an AVR-GCC toolchain with AVR-Libc.
-2. **Target MCU:** ATmega32, configured for an 8 MHz clock.
+2. **Target MCU:** ATmega32, configured for an 8 MHz clock. Both shared `std_types.h` headers define `F_CPU=8000000UL` by default; a compiler `-DF_CPU=...` setting can override it.
 3. **Simulation:** Open the Proteus project in `Final_Project_Proteus_Simulation`. Connect the two ATmega32 UART interfaces using RXD (PD0) and TXD (PD1), and load the corresponding firmware HEX files.
 
 > **Prototype limitation:** This is an educational demonstration, not a production automotive safety system. Validate firmware and motor behavior in simulation or on an isolated, current-limited bench setup before considering any hardware demonstration. The latest source edits have not yet been recompiled or runtime-tested.
