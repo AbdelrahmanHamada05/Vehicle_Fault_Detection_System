@@ -14,6 +14,7 @@
 #include "gpio.h"
 #include <util/delay.h>
 #include <util/atomic.h>
+#include <avr/io.h>
 
 static volatile uint16 timerValue = 0;
 static volatile uint8 captureState = 0;
@@ -71,6 +72,7 @@ uint16 Ultrasonic_readDistance(void)
         captureState = 0;
         captureReady = 0;
         timerValue = 0;
+        TIFR = (1 << ICF1); /* Clear any pending capture interrupt. */
         ICU_clearTimerValue();
         ICU_setEdgeDetectionType(RISING);
     }
