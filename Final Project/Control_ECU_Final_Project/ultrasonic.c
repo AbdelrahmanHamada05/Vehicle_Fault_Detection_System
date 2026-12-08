@@ -8,93 +8,108 @@
  *
  * Author: Abdelrahman Hamada
  *
- *******************************************************************************/
+ ******************************************************************************/
 #include "ultrasonic.h"
 #include "icu.h"
 #include "gpio.h"
-#include <util\delay.h>
+#include <util/delay.h>
+#include <util/atomic.h>
 
-static uint16 timerValue = 0;
-static uint8 counter = 0;
+static volatile uint16 timerValue = 0;
+static volatile uint8 captureState = 0;
+static volatile uint8 captureReady = 0;
+
 /*
- * Description:
- * Initialize the ultrasonic:
- * 1. Initialize ICU driver
- * 2. Set ICU callback function
- * 3. Configure trigger pin as output
+ * Initialize the ICU, edge callback, and trigger output.
  */
 void Ultrasonic_init(void)
 {
-	/*
-	 * The ICU should be configured with a frequency of F_CPU/8 and set to
-	 * detect the rising edge as the first edge.
-	 */
-	ICU_ConfigType config1 = {F_CPU_8P, RISING};
-	ICU_init(&config1);
+    ICU_ConfigType config = {F_CPU_8P, RISING};
 
-	ICU_setCallBack(Ultrasonic_edgeProcessing);
+    captureState = 0;
+    captureReady = 0;
+    timerValue = 0;
 
-	GPIO_setupPinDirection(ULTRASONIC_TRIGGER_PORT_ID, ULTRASONIC_TRIGGER_PIN_ID, PIN_OUTPUT);
+    ICU_init(&config);
+    ICU_setCallBack(Ultrasonic_edgeProcessing);
+
+    GPIO_setupPinDirection(ULTRASONIC_TRIGGER_PORT_ID,
+                           ULTRASONIC_TRIGGER_PIN_ID,
+                           PIN_OUTPUT);
+    GPIO_writePin(ULTRASONIC_TRIGGER_PORT_ID,
+                  ULTRASONIC_TRIGGER_PIN_ID,
+                  LOGIC_LOW);
 }
-/*
- * Send the trigger pulse to the ultrasonic sensor.
- */
+
+/* Send the 10 us trigger pulse required by the HC-SR04. */
 void Ultrasonic_Trigger(void)
 {
-	GPIO_writePin(ULTRASONIC_TRIGGER_PORT_ID, ULTRASONIC_TRIGGER_PIN_ID, LOGIC_HIGH);
-	_delay_us(10);
-	GPIO_writePin(ULTRASONIC_TRIGGER_PORT_ID, ULTRASONIC_TRIGGER_PIN_ID, LOGIC_LOW);
+    GPIO_writePin(ULTRASONIC_TRIGGER_PORT_ID,
+                  ULTRASONIC_TRIGGER_PIN_ID,
+                  LOGIC_HIGH);
+    _delay_us(10);
+    GPIO_writePin(ULTRASONIC_TRIGGER_PORT_ID,
+                  ULTRASONIC_TRIGGER_PIN_ID,
+                  LOGIC_LOW);
 }
+
 /*
- * Send the trigger pulse by using the Ultrasonic_Trigger
- * function.
- * Start the measurement process via the ICU driver.
- * The measured distance are in Centimeters
+ * Trigger one measurement and wait for a complete echo pulse.
+ * A missing or incomplete echo returns ULTRASONIC_INVALID_DISTANCE.
  */
 uint16 Ultrasonic_readDistance(void)
 {
-	/*Sends trigger*/
-	Ultrasonic_Trigger();
+    uint16 capturedTicks;
+    uint8 validCapture;
 
-	_delay_ms(30);
+    /*
+     * Reset the measurement state atomically so a late/previous capture cannot
+     * be mistaken for the next measurement.
+     */
+    ATOMIC_BLOCK(ATOMIC_RESTORESTATE)
+    {
+        captureState = 0;
+        captureReady = 0;
+        timerValue = 0;
+        ICU_clearTimerValue();
+        ICU_setEdgeDetectionType(RISING);
+    }
 
-	/*
-	 * Calculate distance
-	 * Rounding the distance value to the nearest integer
-	 * Example: if distance = 11.2 -> 11.2 + 0.5 = 11.7 = 11
-	 * 			if distance = 11.6 -> 11.6 + 0.5 = 12.1 = 12
-	 */
-	return (uint16)((float32)(timerValue/58.2) + 0.5);
+    Ultrasonic_Trigger();
 
+    /* Covers the HC-SR04 measurement window, including its no-echo timeout. */
+    _delay_ms(40);
+
+    ATOMIC_BLOCK(ATOMIC_RESTORESTATE)
+    {
+        validCapture = captureReady;
+        capturedTicks = timerValue;
+    }
+
+    if (!validCapture)
+    {
+        return ULTRASONIC_INVALID_DISTANCE;
+    }
+
+    /* Timer1 runs at 1 MHz with the configured F_CPU/8 clock. */
+    return (uint16)(((float32)capturedTicks / 58.2f) + 0.5f);
 }
-/*
- * Description:
- * Callback function for ICU – calculates the high time of Echo pulse
- */
+
+/* ICU callback: capture rising edge, then falling edge. */
 void Ultrasonic_edgeProcessing(void)
 {
-	counter++;
-	if(counter == 1)
-	{
-		/*
-		 * Clearing Timer to Starts Counting until the next falling edge.
-		 */
-		ICU_clearTimerValue();
-		ICU_setEdgeDetectionType(FALLING);
-	}
-	else if(counter == 2)
-	{
-		/*
-		 * Falling Edge Detected:
-		 * 1- Registering the value of the ICU into a static global variable
-		 * 2- Reseting The Timer
-		 * 3- Reseting the Counter
-		 * 4- Setting the edge back to rising edge
-		 */
-		timerValue = ICU_getInputCaptureValue();
-		ICU_clearTimerValue();
-
-		counter = 0;
-		ICU_setEdgeDetectionType(RISING);
-	}
+    if (captureState == 0)
+    {
+        ICU_clearTimerValue();
+        ICU_setEdgeDetectionType(FALLING);
+        captureState = 1;
+    }
+    else
+    {
+        timerValue = ICU_getInputCaptureValue();
+        captureReady = 1;
+        ICU_clearTimerValue();
+        ICU_setEdgeDetectionType(RISING);
+        captureState = 0;
+    }
 }
